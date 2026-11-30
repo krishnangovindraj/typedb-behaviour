@@ -43,18 +43,27 @@ Feature: Assigning permissions & RBAC roles
       | user-dp-tr-tw | mydb     | transaction-read  | does not have  | transaction-write |
       | user-dp-tr-st | mydb     | transaction-read  | does not have  | schema-types      |
       | user-dp-tr-sr | mydb     | transaction-read  | does not have  | schema-roles      |
+      | user-dp-tr-gr | mydb     | transaction-read  | does not have  | grant-roles       |
 
       | user-dp-tw-tr | mydb     | transaction-write | does not have  | transaction-read  |
       | user-dp-tw-st | mydb     | transaction-write | does not have  | schema-types      |
       | user-dp-tw-sr | mydb     | transaction-write | does not have  | schema-roles      |
+      | user-dp-tw-gr | mydb     | transaction-write | does not have  | grant-roles       |
 
       | user-dp-st-tr | mydb     | schema-types      | does not have  | transaction-read  |
       | user-dp-st-tw | mydb     | schema-types      | does not have  | transaction-write |
       | user-dp-st-sr | mydb     | schema-types      | does not have  | schema-roles      |
+      | user-dp-st-gr | mydb     | schema-types      | does not have  | grant-roles       |
 
       | user-dp-sr-tr | mydb     | schema-roles      | does not have  | transaction-read  |
       | user-dp-sr-tw | mydb     | schema-roles      | does not have  | transaction-write |
       | user-dp-sr-st | mydb     | schema-roles      | does not have  | schema-types      |
+      | user-dp-sr-gr | mydb     | schema-roles      | does not have  | grant-roles       |
+
+      | user-dp-gr-tr | mydb     | grant-roles       | does not have  | transaction-read  |
+      | user-dp-gr-tw | mydb     | grant-roles       | does not have  | transaction-write |
+      | user-dp-gr-st | mydb     | grant-roles       | does not have  | schema-types      |
+      | user-dp-gr-sr | mydb     | grant-roles       | does not have  | schema-roles      |
 
   Scenario: Granting the same permission twice is idempotent
     Given connection create database: mydb
@@ -264,6 +273,75 @@ Feature: Assigning permissions & RBAC roles
 
     Given create user with username 'user-no-grant', password 'mypassword'
     Then ungrant user 'user-no-grant' database role: mydb:post-readers; fails with a message containing: "Unable to revoke role 'post-readers' on database 'mydb' from 'user:user-no-grant'"
+
+  # --- Enforcement: grant-roles database permission ---
+
+  Scenario: A user with the "grant-roles" permission on a database can grant and revoke RBAC roles on that database
+    Given connection create database: mydb
+
+    Given connection open schema transaction for database: mydb
+    Given typeql schema query
+    """
+    define
+      attribute email, value string;
+      entity user, owns email;
+      rbac readers, reads { user };
+    """
+    Given transaction commits
+
+    Given create user with username 'user-enf-gr-yes', password 'mypassword'
+    Given create user with username 'user-enf-gr-no', password 'mypassword'
+    Given create user with username 'user-enf-gr-target', password 'mypassword'
+    Given grant user 'user-enf-gr-yes' permission: grant-roles:mydb
+
+    Given connection closes
+
+    Given connection opens with username 'user-enf-gr-no', password 'mypassword'
+    Then grant user 'user-enf-gr-target' database role: mydb:readers; fails with a message containing: "The user 'user-enf-gr-no' is not permitted to perform this operation"
+    Given connection closes
+
+    Given connection opens with username 'user-enf-gr-yes', password 'mypassword'
+    Then grant user 'user-enf-gr-target' database role: mydb:readers
+    Then user 'user-enf-gr-target' has database role: mydb:readers
+    Then ungrant user 'user-enf-gr-target' database role: mydb:readers
+    Then user 'user-enf-gr-target' does not have database role: mydb:readers
+    Given connection closes
+
+
+  Scenario: The "grant-roles" permission is scoped to its database and does not allow granting roles on other databases
+    Given connection create database: db-one
+    Given connection create database: db-two
+
+    Given connection open schema transaction for database: db-one
+    Given typeql schema query
+    """
+    define
+      attribute email, value string;
+      entity user, owns email;
+      rbac readers, reads { user };
+    """
+    Given transaction commits
+
+    Given connection open schema transaction for database: db-two
+    Given typeql schema query
+    """
+    define
+      attribute email, value string;
+      entity user, owns email;
+      rbac readers, reads { user };
+    """
+    Given transaction commits
+
+    Given create user with username 'user-enf-gr-scoped', password 'mypassword'
+    Given create user with username 'user-enf-gr-scoped-target', password 'mypassword'
+    Given grant user 'user-enf-gr-scoped' permission: grant-roles:db-one
+    Given connection closes
+
+    Given connection opens with username 'user-enf-gr-scoped', password 'mypassword'
+    Then grant user 'user-enf-gr-scoped-target' database role: db-one:readers
+    Then grant user 'user-enf-gr-scoped-target' database role: db-two:readers; fails with a message containing: "The user 'user-enf-gr-scoped' is not permitted to perform this operation"
+    Given connection closes
+
 
   # --- Enforcement: system permissions ---
   Scenario: A user must have the "manage-databases" permission to create or delete a database
