@@ -220,6 +220,24 @@ Feature: Defining RBAC roles
       | views   | write  |
 
 
+  Scenario: Undefining an access that an RBAC role doesn't have is an error
+    Given connection open schema transaction for database: typedb
+    Given typeql schema query
+    """
+    define
+      rbac post-readers,
+        reads { comment };
+    """
+    Given transaction commits
+
+    Given connection open schema transaction for database: typedb
+    When typeql schema query; fails with a message containing: "The RBAC access cannot be removed from role because it did not have the access"
+    """
+    undefine
+      reads { post } from post-readers;
+    """
+
+
 #  # --- Enforcement: RBAC role access ---
 #
 #  Scenario: A user with an RBAC read role can read types in the role but not types outside it
