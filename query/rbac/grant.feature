@@ -508,6 +508,40 @@ Feature: Assigning permissions & RBAC roles
     Given connection closes
 
 
+  # --- Enforcement: user group management ---
+  Scenario: Only a user with manage-users permission can create or delete user groups
+    Given create user with username 'user-no', password 'mypassword'
+    Given create user with username 'user-yes', password 'mypassword'
+    Given grant user 'user-yes' permission: manage-users
+    Given connection closes
+
+    Given connection opens with username 'user-no', password 'mypassword'
+    Then create user group 'analysts'; fails with a message containing: "The user 'user-no' is not permitted to perform this operation"
+    Given connection closes
+
+    Given connection opens with username 'user-yes', password 'mypassword'
+    Then create user group 'analysts'
+    Then delete user group 'analysts'; # TODO: uncomment once revoke-by-non-admin is handled
+    Given connection closes
+
+
+  Scenario: Only a user with manage-users permission can add or remove group members
+    Given create user with username 'alice', password 'mypassword'
+    Given create user with username 'user-no', password 'mypassword'
+    Given create user with username 'user-yes', password 'mypassword'
+    Given create user group 'analysts'
+    Given grant user 'user-yes' permission: manage-users
+    Given connection closes
+
+    Given connection opens with username 'user-no', password 'mypassword'
+    Then add user 'alice' to user group 'analysts'; fails with a message containing: "The user 'user-no' is not permitted to perform this operation"
+    Given connection closes
+
+    Given connection opens with username 'user-yes', password 'mypassword'
+    Then add user 'alice' to user group 'analysts'
+    Then remove user 'alice' from user group 'analysts'
+    Given connection closes
+
 
 #  Scenario: A user without schema-roles cannot define or undefine RBAC roles
 #    Given connection create database: mydb
