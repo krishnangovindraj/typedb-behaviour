@@ -26,9 +26,9 @@ Feature: Assigning permissions & RBAC roles
 
     Examples:
       | user       | has-permission    | doesnt-have-1    | doesnt-have-2     |
-      | user-gp-mu | manage-users      | manage-databases | grant-permissions |
-      | user-gp-md | manage-databases  | manage-users     | grant-permissions |
-      | user-gp-gp | grant-permissions | manage-users     | manage-databases  |
+      | user-gp-mu | manage-users      | manage-databases | manage-permissions |
+      | user-gp-md | manage-databases  | manage-users     | manage-permissions |
+      | user-gp-gp | manage-permissions | manage-users     | manage-databases  |
 
   Scenario Outline: Users can be assigned the '<permission>' permission on a specific database
     Given connection create database: mydb
@@ -43,27 +43,27 @@ Feature: Assigning permissions & RBAC roles
       | user-dp-tr-tw | mydb     | transaction-read  | does not have  | transaction-write |
       | user-dp-tr-st | mydb     | transaction-read  | does not have  | schema-types      |
       | user-dp-tr-sr | mydb     | transaction-read  | does not have  | schema-roles      |
-      | user-dp-tr-gr | mydb     | transaction-read  | does not have  | grant-roles       |
+      | user-dp-tr-gr | mydb     | transaction-read  | does not have  | manage-roles       |
 
       | user-dp-tw-tr | mydb     | transaction-write | does not have  | transaction-read  |
       | user-dp-tw-st | mydb     | transaction-write | does not have  | schema-types      |
       | user-dp-tw-sr | mydb     | transaction-write | does not have  | schema-roles      |
-      | user-dp-tw-gr | mydb     | transaction-write | does not have  | grant-roles       |
+      | user-dp-tw-gr | mydb     | transaction-write | does not have  | manage-roles       |
 
       | user-dp-st-tr | mydb     | schema-types      | does not have  | transaction-read  |
       | user-dp-st-tw | mydb     | schema-types      | does not have  | transaction-write |
       | user-dp-st-sr | mydb     | schema-types      | does not have  | schema-roles      |
-      | user-dp-st-gr | mydb     | schema-types      | does not have  | grant-roles       |
+      | user-dp-st-gr | mydb     | schema-types      | does not have  | manage-roles       |
 
       | user-dp-sr-tr | mydb     | schema-roles      | does not have  | transaction-read  |
       | user-dp-sr-tw | mydb     | schema-roles      | does not have  | transaction-write |
       | user-dp-sr-st | mydb     | schema-roles      | does not have  | schema-types      |
-      | user-dp-sr-gr | mydb     | schema-roles      | does not have  | grant-roles       |
+      | user-dp-sr-gr | mydb     | schema-roles      | does not have  | manage-roles       |
 
-      | user-dp-gr-tr | mydb     | grant-roles       | does not have  | transaction-read  |
-      | user-dp-gr-tw | mydb     | grant-roles       | does not have  | transaction-write |
-      | user-dp-gr-st | mydb     | grant-roles       | does not have  | schema-types      |
-      | user-dp-gr-sr | mydb     | grant-roles       | does not have  | schema-roles      |
+      | user-dp-gr-tr | mydb     | manage-roles       | does not have  | transaction-read  |
+      | user-dp-gr-tw | mydb     | manage-roles       | does not have  | transaction-write |
+      | user-dp-gr-st | mydb     | manage-roles       | does not have  | schema-types      |
+      | user-dp-gr-sr | mydb     | manage-roles       | does not have  | schema-roles      |
 
   Scenario: Granting the same permission twice is idempotent
     Given connection create database: mydb
@@ -192,7 +192,7 @@ Feature: Assigning permissions & RBAC roles
       | user           | permission        |
       | user-rv-gp-mu  | manage-users      |
       | user-rv-gp-md  | manage-databases  |
-      | user-rv-gp-gp  | grant-permissions |
+      | user-rv-gp-gp  | manage-permissions |
 
 
   Scenario: Revoking a database-scoped permission removes it without affecting other permissions
@@ -274,9 +274,9 @@ Feature: Assigning permissions & RBAC roles
     Given create user with username 'user-no-grant', password 'mypassword'
     Then ungrant user 'user-no-grant' database role: mydb:post-readers; fails with a message containing: "Unable to revoke role 'post-readers' on database 'mydb' from 'user:user-no-grant'"
 
-  # --- Enforcement: grant-roles database permission ---
+  # --- Enforcement: manage-roles database permission ---
 
-  Scenario: A user with the "grant-roles" permission on a database can grant and revoke RBAC roles on that database
+  Scenario: A user with the "manage-roles" permission on a database can grant and revoke RBAC roles on that database
     Given connection create database: mydb
 
     Given connection open schema transaction for database: mydb
@@ -292,7 +292,7 @@ Feature: Assigning permissions & RBAC roles
     Given create user with username 'user-enf-gr-yes', password 'mypassword'
     Given create user with username 'user-enf-gr-no', password 'mypassword'
     Given create user with username 'user-enf-gr-target', password 'mypassword'
-    Given grant user 'user-enf-gr-yes' permission: grant-roles:mydb
+    Given grant user 'user-enf-gr-yes' permission: manage-roles:mydb
 
     Given connection closes
 
@@ -308,7 +308,7 @@ Feature: Assigning permissions & RBAC roles
     Given connection closes
 
 
-  Scenario: The "grant-roles" permission is scoped to its database and does not allow granting roles on other databases
+  Scenario: The "manage-roles" permission is scoped to its database and does not allow granting roles on other databases
     Given connection create database: db-one
     Given connection create database: db-two
 
@@ -334,7 +334,7 @@ Feature: Assigning permissions & RBAC roles
 
     Given create user with username 'user-enf-gr-scoped', password 'mypassword'
     Given create user with username 'user-enf-gr-scoped-target', password 'mypassword'
-    Given grant user 'user-enf-gr-scoped' permission: grant-roles:db-one
+    Given grant user 'user-enf-gr-scoped' permission: manage-roles:db-one
     Given connection closes
 
     Given connection opens with username 'user-enf-gr-scoped', password 'mypassword'
@@ -437,12 +437,12 @@ Feature: Assigning permissions & RBAC roles
     Then transaction commits
     Given connection closes
 
-  Scenario: A user must have the "grant-permissions" permission to grant or revoke permissions
+  Scenario: A user must have the "manage-permissions" permission to grant or revoke permissions
     Given connection create database: mydb
     Given create user with username 'user-enf-gp-yes', password 'mypassword'
     Given create user with username 'user-enf-gp-no', password 'mypassword'
     Given create user with username 'user-enf-gp-target', password 'mypassword'
-    Given grant user 'user-enf-gp-yes' permission: grant-permissions
+    Given grant user 'user-enf-gp-yes' permission: manage-permissions
     Given connection closes
 
     # grant failure
