@@ -65,6 +65,25 @@ Feature: Assigning permissions & RBAC roles
       | user-dp-gr-st | mydb     | manage-roles       | does not have  | schema-types      |
       | user-dp-gr-sr | mydb     | manage-roles       | does not have  | schema-roles      |
 
+  Scenario: Granting a system, database, or role permission to a non-existent user fails
+    Given connection create database: mydb
+
+    Given connection open schema transaction for database: mydb
+    Given typeql schema query
+      """
+      define
+        attribute email, value string;
+        entity user, owns email;
+        rbac readers, reads { user };
+      """
+    Given transaction commits
+
+    # TODO: fill in the expected error message for each case
+    Then grant user 'nonexistent-user' permission: manage-users; fails with a message containing: "The grantee 'user:nonexistent-user' was not found"
+    Then grant user 'nonexistent-user' permission: transaction-read:mydb; fails with a message containing: "The grantee 'user:nonexistent-user' was not found"
+    Then grant user 'nonexistent-user' database role: mydb:readers; fails with a message containing: "The grantee 'user:nonexistent-user' was not found"
+
+
   Scenario: Granting the same permission twice is idempotent
     Given connection create database: mydb
 
