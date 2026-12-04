@@ -7,8 +7,9 @@ package(default_visibility = ["//visibility:public"])
 load("@typedb_dependencies//tool/checkstyle:rules.bzl", "checkstyle_test")
 
 files = [
-    "definition.feature",
-    "grant.feature",
+    "permissions.feature",
+    "role_definition.feature",
+    "role_usage.feature",
     "user_groups.feature",
 ]
 
