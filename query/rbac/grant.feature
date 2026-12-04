@@ -510,34 +510,34 @@ Feature: Assigning permissions & RBAC roles
 
   # --- Enforcement: user group management ---
   Scenario: Only a user with manage-users permission can create or delete user groups
-    Given create user with username 'user-no', password 'mypassword'
-    Given create user with username 'user-yes', password 'mypassword'
-    Given grant user 'user-yes' permission: manage-users
+    Given create user with username 'user-ugm-create-no', password 'mypassword'
+    Given create user with username 'user-ugm-create-yes', password 'mypassword'
+    Given grant user 'user-ugm-create-yes' permission: manage-users
     Given connection closes
 
-    Given connection opens with username 'user-no', password 'mypassword'
-    Then create user group 'analysts'; fails with a message containing: "The user 'user-no' is not permitted to perform this operation"
+    Given connection opens with username 'user-ugm-create-no', password 'mypassword'
+    Then create user group 'analysts'; fails with a message containing: "The user 'user-ugm-create-no' is not permitted to perform this operation"
     Given connection closes
 
-    Given connection opens with username 'user-yes', password 'mypassword'
+    Given connection opens with username 'user-ugm-create-yes', password 'mypassword'
     Then create user group 'analysts'
-    Then delete user group 'analysts'; # TODO: uncomment once revoke-by-non-admin is handled
+    Then delete user group 'analysts'
     Given connection closes
 
 
   Scenario: Only a user with manage-users permission can add or remove group members
     Given create user with username 'alice', password 'mypassword'
-    Given create user with username 'user-no', password 'mypassword'
-    Given create user with username 'user-yes', password 'mypassword'
+    Given create user with username 'user-ugm-members-no', password 'mypassword'
+    Given create user with username 'user-ugm-members-yes', password 'mypassword'
     Given create user group 'analysts'
-    Given grant user 'user-yes' permission: manage-users
+    Given grant user 'user-ugm-members-yes' permission: manage-users
     Given connection closes
 
-    Given connection opens with username 'user-no', password 'mypassword'
-    Then add user 'alice' to user group 'analysts'; fails with a message containing: "The user 'user-no' is not permitted to perform this operation"
+    Given connection opens with username 'user-ugm-members-no', password 'mypassword'
+    Then add user 'alice' to user group 'analysts'; fails with a message containing: "The user 'user-ugm-members-no' is not permitted to perform this operation"
     Given connection closes
 
-    Given connection opens with username 'user-yes', password 'mypassword'
+    Given connection opens with username 'user-ugm-members-yes', password 'mypassword'
     Then add user 'alice' to user group 'analysts'
     Then remove user 'alice' from user group 'analysts'
     Given connection closes
