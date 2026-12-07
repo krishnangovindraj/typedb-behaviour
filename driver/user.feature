@@ -465,6 +465,110 @@ Feature: Driver User
     Given connection closes
 
 
+  # --- User groups ---
+
+  Scenario: A user group can be created, have members added and removed, then be deleted
+    Given typedb starts
+
+    Given connection opens with username 'admin', password 'password'
+    Given create user with username 'ug-alice', password 'password'
+    Given create user with username 'ug-bob', password 'password'
+
+    When create user group: ug-analysts
+    When add user 'ug-alice' to user group 'ug-analysts'
+    When add user 'ug-bob' to user group 'ug-analysts'
+    When remove user 'ug-alice' from user group 'ug-analysts'
+    When delete user group: ug-analysts
+    Given connection closes
+
+
+  # --- Permissions granted to a group are effective for its members ---
+
+  Scenario: A group member inherits the manage-databases system permission; a non-member does not
+    Given typedb starts
+
+    Given connection opens with username 'admin', password 'password'
+    Given create user with username 'ug-mdb-user-yes', password 'password'
+    Given create user with username 'ug-mdb-user-no', password 'password'
+    Given create user group: ug-mdb-admins
+    Given add user 'ug-mdb-user-yes' to user group 'ug-mdb-admins'
+    Given grant user group 'ug-mdb-admins' permission: manage-databases
+    Given connection closes
+
+    Given connection opens with username 'ug-mdb-user-no', password 'password'
+    Then connection create database: no-db; fails with a message containing: "The user 'ug-mdb-user-no' is not permitted to perform this operation"
+    Given connection closes
+
+    Given connection opens with username 'ug-mdb-user-yes', password 'password'
+    Then connection create database: yes-db
+    Then connection delete database: yes-db
+    Given connection closes
+
+
+  Scenario: A group member inherits the transaction-read database permission; a non-member does not
+    Given typedb starts
+
+    Given connection opens with username 'admin', password 'password'
+    Given connection create database: mydb
+    Given connection open schema transaction for database: mydb
+    Given typeql schema query
+      """
+      define entity dummy;
+      """
+    Given transaction commits
+    Given create user with username 'ug-tr-user-yes', password 'password'
+    Given create user with username 'ug-tr-user-no', password 'password'
+    Given create user group: ug-tr-readers
+    Given add user 'ug-tr-user-yes' to user group 'ug-tr-readers'
+    Given grant user group 'ug-tr-readers' permission: transaction-read:mydb
+    Given connection closes
+
+    Given connection opens with username 'ug-tr-user-no', password 'password'
+    Then connection open read transaction for database: mydb; fails with a message containing: "The user 'ug-tr-user-no' is not permitted to perform this operation"
+    Given connection closes
+
+    Given connection opens with username 'ug-tr-user-yes', password 'password'
+    Then connection open read transaction for database: mydb
+    Then get answers of typeql read query
+      """
+      match let $x = 1;
+      """
+    Then answer size is: 1
+    Then transaction closes
+    Given connection closes
+
+
+  Scenario: A user loses inherited permissions when removed from the group
+    Given typedb starts
+
+    Given connection opens with username 'admin', password 'password'
+    Given connection create database: mydb
+    Given connection open schema transaction for database: mydb
+    Given typeql schema query
+      """
+      define entity dummy;
+      """
+    Given transaction commits
+    Given create user with username 'ug-removal-alice', password 'password'
+    Given create user group: ug-removal-readers
+    Given add user 'ug-removal-alice' to user group 'ug-removal-readers'
+    Given grant user group 'ug-removal-readers' permission: transaction-read:mydb
+    Given connection closes
+
+    Given connection opens with username 'ug-removal-alice', password 'password'
+    Then connection open read transaction for database: mydb
+    Then transaction closes
+    Given connection closes
+
+    Given connection opens with default authentication
+    When remove user 'ug-removal-alice' from user group 'ug-removal-readers'
+    Given connection closes
+
+    Given connection opens with username 'ug-removal-alice', password 'password'
+    Then connection open read transaction for database: mydb; fails with a message containing: "The user 'ug-removal-alice' is not permitted to perform this operation"
+    Given connection closes
+
+
   ##################
   # CONFIG OPTIONS #
   ##################
