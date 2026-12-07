@@ -392,12 +392,12 @@ Feature: Assigning permissions & RBAC roles
 
     Given connection opens with username 'user-enf-mu-no', password 'mypassword'
     Then create user with username 'newuser', password 'newpassword'; fails with a message containing: "The user 'user-enf-mu-no' is not permitted to perform this operation"
-    Then delete user 'user-enf-mu-no'; fails with a message containing: "The user 'user-enf-mu-no' is not permitted to perform this operation"
+    Then delete user: 'user-enf-mu-no'; fails with a message containing: "The user 'user-enf-mu-no' is not permitted to perform this operation"
     Given connection closes
 
     Given connection opens with username 'user-enf-mu-yes', password 'mypassword'
     Then create user with username 'newuser', password 'newpassword'
-    Then delete user 'newuser'
+    Then delete user: 'newuser'
     Given connection closes
 
   # --- Enforcement: database permissions ---
@@ -512,7 +512,7 @@ Feature: Assigning permissions & RBAC roles
 
 
   # --- Enforcement: user group management ---
-  Scenario: Only a user with manage-users permission can create or delete user groups
+  Scenario: Only a user with manage-users permission can create or delete user: groups
     Given create user with username 'user-ugm-create-no', password 'mypassword'
     Given create user with username 'user-ugm-create-yes', password 'mypassword'
     Given grant user 'user-ugm-create-yes' permission: manage-users
@@ -524,7 +524,7 @@ Feature: Assigning permissions & RBAC roles
 
     Given connection opens with username 'user-ugm-create-yes', password 'mypassword'
     Then create user group 'analysts'
-    Then delete user group 'analysts'
+    Then delete user: group 'analysts'
     Given connection closes
 
 

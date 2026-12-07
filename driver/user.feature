@@ -307,7 +307,7 @@ Feature: Driver User
 
     Given connection opens with username 'user-enf-mu', password 'password'
     Then create user with username 'user-enf-mu-createme', password 'newpassword'; fails with a message containing: "The user 'user-enf-mu' is not permitted to perform this operation"
-    Then delete user 'user-enf-mu-deleteme'; fails with a message containing: "The user 'user-enf-mu' is not permitted to perform this operation"
+    Then delete user: 'user-enf-mu-deleteme'; fails with a message containing: "The user 'user-enf-mu' is not permitted to perform this operation"
     Given connection closes
 
     Given connection opens with username 'admin', password 'password'
@@ -316,7 +316,7 @@ Feature: Driver User
 
     Given connection opens with username 'user-enf-mu', password 'password'
     Then create user with username 'user-enf-mu-createme', password 'newpassword'
-    Then delete user 'user-enf-mu-deleteme'
+    Then delete user: user-enf-mu-deleteme
     Given connection closes
 
     Given connection opens with username 'admin', password 'password'
@@ -325,7 +325,143 @@ Feature: Driver User
 
     Given connection opens with username 'user-enf-mu', password 'password'
     Then create user with username 'user-enf-mu-createme-1', password 'newpassword'; fails with a message containing: "The user 'user-enf-mu' is not permitted to perform this operation"
-    Then delete user 'user-enf-mu-createme'; fails with a message containing: "The user 'user-enf-mu' is not permitted to perform this operation"
+    Then delete user: user-enf-mu-createme; fails with a message containing: "The user 'user-enf-mu' is not permitted to perform this operation"
+    Given connection closes
+
+    Given connection opens with username 'admin', password 'password'
+    Given delete user: user-enf-mu-createme
+    Given delete user: user-enf-mu
+    Given connection closes
+
+
+  Scenario: A user must have the "manage-databases" permission to create or delete a database
+    Given typedb starts
+
+    Given connection opens with username 'admin', password 'password'
+    Given create user with username 'user-enf-mdb', password 'password'
+    Given connection closes
+
+    Given connection opens with username 'user-enf-mdb', password 'password'
+    Then connection create database: db-enf-mdb; fails with a message containing: "The user 'user-enf-mdb' is not permitted to perform this operation"
+    Given connection closes
+
+    Given connection opens with username 'admin', password 'password'
+    Given grant user 'user-enf-mdb' permission: manage-databases
+    Given connection closes
+
+    Given connection opens with username 'user-enf-mdb', password 'password'
+    Then connection create database: db-enf-mdb
+    Then connection delete database: db-enf-mdb
+    Given connection closes
+
+    Given connection opens with username 'admin', password 'password'
+    Given ungrant user 'user-enf-mdb' permission: manage-databases
+    Given connection closes
+
+    Given connection opens with username 'user-enf-mdb', password 'password'
+    Then connection create database: db-enf-mdb; fails with a message containing: "The user 'user-enf-mdb' is not permitted to perform this operation"
+    Given connection closes
+
+
+  Scenario: A user must have the "manage-permissions" permission to grant or revoke permissions
+    Given typedb starts
+
+    Given connection opens with username 'admin', password 'password'
+    Given create user with username 'user-enf-gp', password 'password'
+    Given create user with username 'user-enf-gp-target', password 'password'
+    Given connection closes
+
+    Given connection opens with username 'user-enf-gp', password 'password'
+    Then grant user 'user-enf-gp-target' permission: manage-databases; fails with a message containing: "The user 'user-enf-gp' is not permitted to perform this operation"
+    Given connection closes
+
+    Given connection opens with username 'admin', password 'password'
+    Given grant user 'user-enf-gp' permission: manage-permissions
+    Given connection closes
+
+    Given connection opens with username 'user-enf-gp', password 'password'
+    Then grant user 'user-enf-gp-target' permission: manage-databases
+    Then ungrant user 'user-enf-gp-target' permission: manage-databases
+    Given connection closes
+
+    Given connection opens with username 'admin', password 'password'
+    Given ungrant user 'user-enf-gp' permission: manage-permissions
+    Given connection closes
+
+    Given connection opens with username 'user-enf-gp', password 'password'
+    Then grant user 'user-enf-gp-target' permission: manage-databases; fails with a message containing: "The user 'user-enf-gp' is not permitted to perform this operation"
+    Given connection closes
+
+
+  Scenario: A user must have the "transaction-read" permission to open a read transaction
+    Given typedb starts
+
+    Given connection opens with username 'admin', password 'password'
+    Given connection create database: mydb
+    Given connection open schema transaction for database: mydb
+    Given typeql schema query
+      """
+      define entity dummy;
+      """
+    Given transaction commits
+    Given create user with username 'user-enf-tr', password 'password'
+    Given connection closes
+
+    Given connection opens with username 'user-enf-tr', password 'password'
+    Then connection open read transaction for database: mydb; fails with a message containing: "The user 'user-enf-tr' is not permitted to perform this operation"
+    Given connection closes
+
+    Given connection opens with username 'admin', password 'password'
+    Given grant user 'user-enf-tr' permission: transaction-read:mydb
+    Given connection closes
+
+    Given connection opens with username 'user-enf-tr', password 'password'
+    Then connection open read transaction for database: mydb
+    Then transaction closes
+    Given connection closes
+
+    Given connection opens with username 'admin', password 'password'
+    Given ungrant user 'user-enf-tr' permission: transaction-read:mydb
+    Given connection closes
+
+    Given connection opens with username 'user-enf-tr', password 'password'
+    Then connection open read transaction for database: mydb; fails with a message containing: "The user 'user-enf-tr' is not permitted to perform this operation"
+    Given connection closes
+
+
+  Scenario: A user must have the "transaction-write" permission to open a write transaction
+    Given typedb starts
+
+    Given connection opens with username 'admin', password 'password'
+    Given connection create database: mydb
+    Given connection open schema transaction for database: mydb
+    Given typeql schema query
+      """
+      define entity dummy;
+      """
+    Given transaction commits
+    Given create user with username 'user-enf-tw', password 'password'
+    Given connection closes
+
+    Given connection opens with username 'user-enf-tw', password 'password'
+    Then connection open write transaction for database: mydb; fails with a message containing: "The user 'user-enf-tw' is not permitted to perform this operation"
+    Given connection closes
+
+    Given connection opens with username 'admin', password 'password'
+    Given grant user 'user-enf-tw' permission: transaction-write:mydb
+    Given connection closes
+
+    Given connection opens with username 'user-enf-tw', password 'password'
+    Then connection open write transaction for database: mydb
+    Then transaction commits
+    Given connection closes
+
+    Given connection opens with username 'admin', password 'password'
+    Given ungrant user 'user-enf-tw' permission: transaction-write:mydb
+    Given connection closes
+
+    Given connection opens with username 'user-enf-tw', password 'password'
+    Then connection open write transaction for database: mydb; fails with a message containing: "The user 'user-enf-tw' is not permitted to perform this operation"
     Given connection closes
 
 
