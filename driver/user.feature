@@ -293,6 +293,42 @@ Feature: Driver User
     When connection opens with username 'user', password 'password'
     Then get current username: user
 
+
+  ###############
+  # PERMISSIONS #
+  ###############
+  Scenario: A user must have the "manage-users" permission to create or delete a user
+    Given typedb starts
+
+    Given connection opens with username 'admin', password 'password'
+    Given create user with username 'user-enf-mu', password 'password'
+    Given create user with username 'user-enf-mu-deleteme', password 'password'
+    Given connection closes
+
+    Given connection opens with username 'user-enf-mu', password 'password'
+    Then create user with username 'user-enf-mu-createme', password 'newpassword'; fails with a message containing: "The user 'user-enf-mu' is not permitted to perform this operation"
+    Then delete user 'user-enf-mu-deleteme'; fails with a message containing: "The user 'user-enf-mu' is not permitted to perform this operation"
+    Given connection closes
+
+    Given connection opens with username 'admin', password 'password'
+    Given grant user 'user-enf-mu' permission: manage-users
+    Given connection closes
+
+    Given connection opens with username 'user-enf-mu', password 'password'
+    Then create user with username 'user-enf-mu-createme', password 'newpassword'
+    Then delete user 'user-enf-mu-deleteme'
+    Given connection closes
+
+    Given connection opens with username 'admin', password 'password'
+    Given ungrant user 'user-enf-mu' permission: manage-users
+    Given connection closes
+
+    Given connection opens with username 'user-enf-mu', password 'password'
+    Then create user with username 'user-enf-mu-createme-1', password 'newpassword'; fails with a message containing: "The user 'user-enf-mu' is not permitted to perform this operation"
+    Then delete user 'user-enf-mu-createme'; fails with a message containing: "The user 'user-enf-mu' is not permitted to perform this operation"
+    Given connection closes
+
+
   ##################
   # CONFIG OPTIONS #
   ##################
