@@ -16,26 +16,26 @@ Feature: User groups
   # --- Creating and deleting groups ---
 
   Scenario: User groups can be created and deleted
-    When create user group 'ug-create-analysts'
+    When create user group: ug-create-analysts
     Then get all user groups contains: ug-create-analysts
     Then get all user groups does not contain: ug-create-developers
 
-    When create user group 'ug-create-developers'
+    When create user group: ug-create-developers
     Then get all user groups contains: ug-create-analysts
     Then get all user groups contains: ug-create-developers
 
-    When delete user group 'ug-create-analysts'
+    When delete user group: ug-create-analysts
     Then get all user groups does not contain: ug-create-analysts
     Then get all user groups contains: ug-create-developers
 
 
   Scenario: Creating the same user group twice fails
-    Given create user group 'ug-create-twice'
-    Then create user group 'ug-create-twice'; fails with a message containing: "User group already exists"
+    Given create user group: ug-create-twice
+    Then create user group: ug-create-twice; fails with a message containing: "User group already exists"
 
 
   Scenario: Deleting a non-existent user group fails
-    Then delete user group 'nonexistent'; fails with a message containing: "User group not found"
+    Then delete user group: nonexistent; fails with a message containing: "User group not found"
 
 
   # --- Group membership ---
@@ -43,7 +43,7 @@ Feature: User groups
   Scenario: Users can be added to and removed from user groups
     Given create user with username 'ug-member-alice', password 'password'
     Given create user with username 'ug-member-bob', password 'password'
-    Given create user group 'ug-member-analysts'
+    Given create user group: ug-member-analysts
 
     When add user 'ug-member-alice' to user group 'ug-member-analysts'
     Then get members of user group 'ug-member-analysts' contains: ug-member-alice
@@ -62,7 +62,7 @@ Feature: User groups
 
   Scenario: Adding a user to a group they already belong to is idempotent
     Given create user with username 'ug-idempotent-user', password 'password'
-    Given create user group 'ug-idempotent-group'
+    Given create user group: ug-idempotent-group
     Given add user 'ug-idempotent-user' to user group 'ug-idempotent-group'
 
     When add user 'ug-idempotent-user' to user group 'ug-idempotent-group'
@@ -71,13 +71,13 @@ Feature: User groups
 
   Scenario: Removing a user from a group they do not belong to fails
     Given create user with username 'ug-remove-non-member-user', password 'password'
-    Given create user group 'ug-remove-non-member-group'
+    Given create user group: ug-remove-non-member-group
 
     Then remove user 'ug-remove-non-member-user' from user group 'ug-remove-non-member-group'; fails with a message containing: "User is not a member of the group"
 
 
   Scenario: Adding a non-existent user to a group fails
-    Given create user group 'ug-remove-non-existent-group'
+    Given create user group: ug-remove-non-existent-group
     Then add user 'nonexistent' to user group 'ug-remove-non-existent-group'; fails with a message containing: "User not found"
 
 
@@ -88,8 +88,8 @@ Feature: User groups
 
   Scenario: A user can belong to multiple groups simultaneously
     Given create user with username 'ug-multiple-alice', password 'password'
-    Given create user group 'ug-multiple-analysts'
-    Given create user group 'ug-multiple-developers'
+    Given create user group: ug-multiple-analysts
+    Given create user group: ug-multiple-developers
 
     When add user 'ug-multiple-alice' to user group 'ug-multiple-analysts'
     When add user 'ug-multiple-alice' to user group 'ug-multiple-developers'
@@ -105,7 +105,7 @@ Feature: User groups
     Given connection create database: typedb
     Given create user with username 'ug-mdb-user-yes', password 'password'
     Given create user with username 'ug-mdb-user-no', password 'password'
-    Given create user group 'ug-mdb-admins'
+    Given create user group: ug-mdb-admins
     Given add user 'ug-mdb-user-yes' to user group 'ug-mdb-admins'
     Given grant user group 'ug-mdb-admins' permission: manage-databases
     Given connection closes
@@ -124,7 +124,7 @@ Feature: User groups
     Given connection create database: mydb
     Given create user with username 'ug-tr-user-yes', password 'password'
     Given create user with username 'ug-tr-user-no', password 'password'
-    Given create user group 'ug-tr-readers'
+    Given create user group: ug-tr-readers
     Given add user 'ug-tr-user-yes' to user group 'ug-tr-readers'
     Given grant user group 'ug-tr-readers' permission: transaction-read:mydb
 
@@ -154,7 +154,7 @@ Feature: User groups
   Scenario: A user loses inherited permissions when removed from the group
     Given connection create database: mydb
     Given create user with username 'ug-removal-alice', password 'password'
-    Given create user group 'ug-removal-readers'
+    Given create user group: ug-removal-readers
     Given add user 'ug-removal-alice' to user group 'ug-removal-readers'
     Given grant user group 'ug-removal-readers' permission: transaction-read:mydb
 

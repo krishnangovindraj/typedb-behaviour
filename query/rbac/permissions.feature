@@ -519,12 +519,12 @@ Feature: Assigning permissions & RBAC roles
     Given connection closes
 
     Given connection opens with username 'user-ugm-create-no', password 'mypassword'
-    Then create user group 'analysts'; fails with a message containing: "The user 'user-ugm-create-no' is not permitted to perform this operation"
+    Then create user group: analysts; fails with a message containing: "The user 'user-ugm-create-no' is not permitted to perform this operation"
     Given connection closes
 
     Given connection opens with username 'user-ugm-create-yes', password 'mypassword'
-    Then create user group 'analysts'
-    Then delete user: group 'analysts'
+    Then create user group: analysts
+    Then delete user group: analysts
     Given connection closes
 
 
@@ -532,7 +532,7 @@ Feature: Assigning permissions & RBAC roles
     Given create user with username 'alice', password 'mypassword'
     Given create user with username 'user-ugm-members-no', password 'mypassword'
     Given create user with username 'user-ugm-members-yes', password 'mypassword'
-    Given create user group 'analysts'
+    Given create user group: analysts
     Given grant user 'user-ugm-members-yes' permission: manage-users
     Given connection closes
 
